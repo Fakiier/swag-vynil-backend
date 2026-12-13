@@ -19,10 +19,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UsuarioRepository usuarioRepository;
+    private final TokenBlacklist tokenBlacklist;
 
-    public JwtAuthFilter(JwtService jwtService, UsuarioRepository usuarioRepository) {
+    public JwtAuthFilter(JwtService jwtService, UsuarioRepository usuarioRepository,
+                         TokenBlacklist tokenBlacklist) {
         this.jwtService = jwtService;
         this.usuarioRepository = usuarioRepository;
+        this.tokenBlacklist = tokenBlacklist;
     }
 
     @Override
@@ -35,7 +38,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
 
-            if (jwtService.esValido(token)) {
+            if (jwtService.esValido(token) && !tokenBlacklist.estaRevocado(jwtService.obtenerId(token))) {
                 String correo = jwtService.obtenerCorreo(token);
 
                 usuarioRepository.findByCorreo(correo).ifPresent(usuario -> {
