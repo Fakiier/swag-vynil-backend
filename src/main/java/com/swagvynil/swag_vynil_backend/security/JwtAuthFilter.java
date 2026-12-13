@@ -1,6 +1,6 @@
 package com.swagvynil.swag_vynil_backend.security;
 
-import io.jsonwebtoken.Claims;
+import com.swagvynil.swag_vynil_backend.repository.UsuarioRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,9 +18,14 @@ import java.util.List;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UsuarioRepository usuarioRepository;
+    private final TokenBlacklist tokenBlacklist;
 
-    public JwtAuthFilter(JwtService jwtService) {
+    public JwtAuthFilter(JwtService jwtService, UsuarioRepository usuarioRepository,
+                         TokenBlacklist tokenBlacklist) {
         this.jwtService = jwtService;
+        this.usuarioRepository = usuarioRepository;
+        this.tokenBlacklist = tokenBlacklist;
     }
 
     @Override
@@ -33,14 +38,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
 
-            if (jwtService.esValido(token)) {
-                Claims claims = jwtService.leerClaims(token);
-                String correo = claims.getSubject();
-                String rol = claims.get("rol", String.class);
+            if (jwtService.esValido(token) && !tokenBlacklist.estaRevocado(jwtService.obtenerId(token))) {
+                String correo = jwtService.obtenerCorreo(token);
 
-                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                        correo, null, List.of(new SimpleGrantedAuthority("ROLE_" + rol)));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                usuarioRepository.findByCorreo(correo).ifPresent(usuario -> {
+                    UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                            usuario.getCorreo(), null,
+                            List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().name())));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                });
             }
         }
 

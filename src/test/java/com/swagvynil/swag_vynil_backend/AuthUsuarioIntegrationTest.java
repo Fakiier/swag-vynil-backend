@@ -258,4 +258,89 @@ class AuthUsuarioIntegrationTest {
                         .header("Authorization", "Bearer " + vencido))
                 .andExpect(status().isUnauthorized());
     }
+
+    // ---------- cierre de sesión ----------
+
+    @Test
+    @DisplayName("Logout: el token cerrado deja de funcionar (401)")
+    void logoutInvalidaElToken() throws Exception {
+        String token = tokenAdmin();
+
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/usuarios")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Logout: sin token responde 401")
+    void logoutSinToken() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/logout"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Logout: cerrar una sesión no afecta a otra sesión del mismo usuario")
+    void logoutNoAfectaOtraSesion() throws Exception {
+        String tokenA = tokenAdmin();
+        String tokenB = tokenAdmin();
+
+        mockMvc.perform(post("/api/v1/auth/logout")
+                        .header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/usuarios")
+                        .header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Renovación: el token anterior queda revocado y el nuevo funciona")
+    void renovarRevocaElTokenAnterior() throws Exception {
+        String viejo = tokenAdmin();
+
+        String respuesta = mockMvc.perform(post("/api/v1/auth/refresh")
+                        .header("Authorization", "Bearer " + viejo))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String nuevo = JsonPath.read(respuesta, "$.token");
+
+        mockMvc.perform(get("/api/v1/usuarios")
+                        .header("Authorization", "Bearer " + viejo))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/v1/usuarios")
+                        .header("Authorization", "Bearer " + nuevo))
+                .andExpect(status().isOk());
+    }
+
+    // ---------- rol verificado en la base de datos ----------
+
+    @Test
+    @DisplayName("Token de un usuario eliminado deja de funcionar (401)")
+    void tokenDeUsuarioEliminado() throws Exception {
+        String registro = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoRegistro("7777777-6", "eliminado@duoc.cl", "1234")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String tokenCliente = JsonPath.read(registro, "$.token");
+        Number id = JsonPath.read(registro, "$.id");
+
+        mockMvc.perform(get("/api/v1/boletas/mis-boletas")
+                        .header("Authorization", "Bearer " + tokenCliente))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(delete("/api/v1/usuarios/" + id)
+                        .header("Authorization", "Bearer " + tokenAdmin()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/boletas/mis-boletas")
+                        .header("Authorization", "Bearer " + tokenCliente))
+                .andExpect(status().isUnauthorized());
+    }
+
 }

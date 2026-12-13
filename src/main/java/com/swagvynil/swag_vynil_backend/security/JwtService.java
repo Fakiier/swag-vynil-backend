@@ -7,7 +7,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
+import java.util.UUID;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -28,6 +28,7 @@ public class JwtService {
         Date ahora = new Date();
         return Jwts.builder()
                 .subject(usuario.getCorreo())
+                .id(UUID.randomUUID().toString())
                 .claim("rol", usuario.getRol().name())
                 .issuedAt(ahora)
                 .expiration(new Date(ahora.getTime() + expirationMs))
@@ -55,4 +56,13 @@ public class JwtService {
     public String obtenerCorreo(String token) {
         return leerClaims(token).getSubject();
     }
+
+    public String obtenerId(String token) {
+        return leerClaims(token).getId();
+    }
+
+    public Date obtenerExpiracion(String token) {
+        return leerClaims(token).getExpiration();
+    }
+
 }

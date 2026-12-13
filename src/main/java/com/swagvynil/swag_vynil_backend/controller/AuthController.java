@@ -35,8 +35,16 @@ public class AuthController {
 
     @PostMapping("/refresh")
     @SecurityRequirement(name = "bearerAuth")
-    public AuthResponse refresh(Authentication authentication) {
-        return authService.renovar(authentication.getName());
+    public AuthResponse refresh(Authentication authentication,
+                                @RequestHeader("Authorization") String authorization) {
+        return authService.renovar(authentication.getName(), authorization.substring(7));
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @SecurityRequirement(name = "bearerAuth")
+    public void logout(@RequestHeader("Authorization") String authorization) {
+        authService.cerrarSesion(authorization.substring(7));
     }
 
 }
