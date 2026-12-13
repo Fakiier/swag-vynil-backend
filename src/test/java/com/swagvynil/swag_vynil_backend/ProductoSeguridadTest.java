@@ -3,6 +3,7 @@ package com.swagvynil.swag_vynil_backend;
 import com.swagvynil.swag_vynil_backend.model.Categoria;
 import com.swagvynil.swag_vynil_backend.model.Rol;
 import com.swagvynil.swag_vynil_backend.repository.CategoriaRepository;
+import com.swagvynil.swag_vynil_backend.repository.UsuarioRepository;
 import com.swagvynil.swag_vynil_backend.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,9 @@ class ProductoSeguridadTest {
 
     @Autowired
     CategoriaRepository categoriaRepo;
+
+    @Autowired
+    UsuarioRepository usuarioRepo;
 
     // JSON de un producto de 20000 con 10% de descuento
     private String cuerpo(Long categoriaId) {
@@ -66,7 +70,7 @@ class ProductoSeguridadTest {
         Categoria c = crearCategoria("Test-Seg-2");
 
         mockMvc.perform(post("/api/v1/productos")
-                        .header("Authorization", TestTokens.de(jwtService, Rol.VENDEDOR))
+                        .header("Authorization", TestTokens.de(jwtService, usuarioRepo, Rol.VENDEDOR))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpo(c.getId())))
                 .andExpect(status().isForbidden());
@@ -77,7 +81,7 @@ class ProductoSeguridadTest {
         Categoria c = crearCategoria("Test-Seg-3");
 
         mockMvc.perform(post("/api/v1/productos")
-                        .header("Authorization", TestTokens.de(jwtService, Rol.ADMINISTRADOR))
+                        .header("Authorization", TestTokens.de(jwtService, usuarioRepo, Rol.ADMINISTRADOR))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpo(c.getId())))
                 .andExpect(status().isCreated())
@@ -90,7 +94,7 @@ class ProductoSeguridadTest {
     @Test
     void crearConCategoriaInexistente_devuelve400() throws Exception {
         mockMvc.perform(post("/api/v1/productos")
-                        .header("Authorization", TestTokens.de(jwtService, Rol.ADMINISTRADOR))
+                        .header("Authorization", TestTokens.de(jwtService, usuarioRepo, Rol.ADMINISTRADOR))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpo(999999L)))
                 .andExpect(status().isBadRequest());

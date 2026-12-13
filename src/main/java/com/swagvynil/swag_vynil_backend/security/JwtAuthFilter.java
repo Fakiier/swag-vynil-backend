@@ -1,6 +1,6 @@
 package com.swagvynil.swag_vynil_backend.security;
 
-import io.jsonwebtoken.Claims;
+import com.swagvynil.swag_vynil_backend.repository.UsuarioRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,9 +18,11 @@ import java.util.List;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UsuarioRepository usuarioRepository;
 
-    public JwtAuthFilter(JwtService jwtService) {
+    public JwtAuthFilter(JwtService jwtService, UsuarioRepository usuarioRepository) {
         this.jwtService = jwtService;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -34,13 +36,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String token = header.substring(7);
 
             if (jwtService.esValido(token)) {
-                Claims claims = jwtService.leerClaims(token);
-                String correo = claims.getSubject();
-                String rol = claims.get("rol", String.class);
+                String correo = jwtService.obtenerCorreo(token);
 
-                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                        correo, null, List.of(new SimpleGrantedAuthority("ROLE_" + rol)));
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                usuarioRepository.findByCorreo(correo).ifPresent(usuario -> {
+                    UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                            usuario.getCorreo(), null,
+                            List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getRol().name())));
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                });
             }
         }
 

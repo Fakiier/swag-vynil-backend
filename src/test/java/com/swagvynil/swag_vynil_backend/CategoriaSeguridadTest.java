@@ -1,6 +1,7 @@
 package com.swagvynil.swag_vynil_backend;
 
 import com.swagvynil.swag_vynil_backend.model.Rol;
+import com.swagvynil.swag_vynil_backend.repository.UsuarioRepository;
 import com.swagvynil.swag_vynil_backend.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +30,9 @@ class CategoriaSeguridadTest {
     @Autowired
     JwtService jwtService;
 
+    @Autowired
+    UsuarioRepository usuarioRepo;
+
     @Test
     void listarSinToken_devuelve200() throws Exception {
         mockMvc.perform(get("/api/v1/categorias"))
@@ -46,7 +50,7 @@ class CategoriaSeguridadTest {
     @Test
     void crearComoVendedor_devuelve403() throws Exception {
         mockMvc.perform(post("/api/v1/categorias")
-                        .header("Authorization", TestTokens.de(jwtService, Rol.VENDEDOR))
+                        .header("Authorization", TestTokens.de(jwtService, usuarioRepo, Rol.VENDEDOR))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(CUERPO))
                 .andExpect(status().isForbidden());
@@ -55,7 +59,7 @@ class CategoriaSeguridadTest {
     @Test
     void crearComoCliente_devuelve403() throws Exception {
         mockMvc.perform(post("/api/v1/categorias")
-                        .header("Authorization", TestTokens.de(jwtService, Rol.CLIENTE))
+                        .header("Authorization", TestTokens.de(jwtService, usuarioRepo, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(CUERPO))
                 .andExpect(status().isForbidden());
@@ -64,7 +68,7 @@ class CategoriaSeguridadTest {
     @Test
     void crearComoAdministrador_devuelve201() throws Exception {
         mockMvc.perform(post("/api/v1/categorias")
-                        .header("Authorization", TestTokens.de(jwtService, Rol.ADMINISTRADOR))
+                        .header("Authorization", TestTokens.de(jwtService, usuarioRepo, Rol.ADMINISTRADOR))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(CUERPO))
                 .andExpect(status().isCreated())

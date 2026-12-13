@@ -5,6 +5,7 @@ import com.swagvynil.swag_vynil_backend.model.Producto;
 import com.swagvynil.swag_vynil_backend.model.Rol;
 import com.swagvynil.swag_vynil_backend.repository.CategoriaRepository;
 import com.swagvynil.swag_vynil_backend.repository.ProductoRepository;
+import com.swagvynil.swag_vynil_backend.repository.UsuarioRepository;
 import com.swagvynil.swag_vynil_backend.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +36,9 @@ class ProductoConsultasTest {
 
     @Autowired
     ProductoRepository productoRepo;
+
+    @Autowired
+    UsuarioRepository usuarioRepo;
 
     private Categoria crearCategoria(String nombre) {
         Categoria c = new Categoria();
@@ -87,7 +91,7 @@ class ProductoConsultasTest {
     void eliminarProducto_devuelve204YLuegoNoExiste() throws Exception {
         Categoria c = crearCategoria("Test-Eliminar");
         Producto p = crearProducto("Test-Borrar", 0, c);
-        String token = TestTokens.de(jwtService, Rol.ADMINISTRADOR);
+        String token = TestTokens.de(jwtService, usuarioRepo, Rol.ADMINISTRADOR);
 
         mockMvc.perform(delete("/api/v1/productos/" + p.getId()).header("Authorization", token))
                 .andExpect(status().isNoContent());
