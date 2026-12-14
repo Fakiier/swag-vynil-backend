@@ -393,5 +393,24 @@ class AuthUsuarioIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("El valor del parámetro 'id' no es válido"));
     }
+    @Test
+    @DisplayName("Sin token: 401 con mensaje en español")
+    void sinTokenMensajeEnEspanol() throws Exception {
+        mockMvc.perform(get("/api/v1/usuarios"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Debes iniciar sesión para acceder a este recurso"));
+    }
 
+    @Test
+    @DisplayName("Rol sin permiso: 403 con mensaje en español")
+    void rolSinPermisoMensajeEnEspanol() throws Exception {
+        String token = tokenCliente("10000013-K", "prohibido@gmail.com");
+
+        mockMvc.perform(get("/api/v1/usuarios")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").value("No tienes permisos para realizar esta acción"));
+    }
 }
