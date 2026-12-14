@@ -350,7 +350,7 @@ class AuthUsuarioIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(cuerpoRegistro("12345678-9", "runmalo@gmail.com", "1234")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("run: El RUN no es válido"));
+                .andExpect(jsonPath("$.message").value("RUN: no es válido (revisa el dígito verificador)"));
     }
 
     @Test
@@ -375,4 +375,23 @@ class AuthUsuarioIntegrationTest {
                         .content(cuerpoRegistro("10000013-K", "enorme@gmail.com", "x".repeat(73))))
                 .andExpect(status().isBadRequest());
     }
+    @Test
+    @DisplayName("Validación: los mensajes de error salen en español con el nombre del campo")
+    void mensajeDeValidacionEnEspanol() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"run\":\"10000004-0\",\"nombre\":\"\",\"apellidos\":\"P\","
+                                + "\"correo\":\"vacio@gmail.com\",\"contrasena\":\"1234\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Nombre: no puede estar vacío"));
+    }
+
+    @Test
+    @DisplayName("Un id que no es número responde 400 con mensaje en español")
+    void idConTipoInvalido() throws Exception {
+        mockMvc.perform(get("/api/v1/productos/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El valor del parámetro 'id' no es válido"));
+    }
+
 }
