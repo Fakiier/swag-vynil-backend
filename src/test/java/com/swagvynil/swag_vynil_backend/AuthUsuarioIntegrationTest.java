@@ -108,7 +108,7 @@ class AuthUsuarioIntegrationTest {
     }
 
     @Test
-    @DisplayName("Registro: una contraseña fuera de 4 a 10 caracteres responde 400")
+    @DisplayName("Registro: una contraseña demasiado corta responde 400")
     void registroContrasenaInvalida() throws Exception {
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -343,4 +343,74 @@ class AuthUsuarioIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    @DisplayName("Registro: un RUN con dígito verificador incorrecto responde 400")
+    void registroConRunInvalido() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoRegistro("12345678-9", "runmalo@gmail.com", "1234")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("RUN: no es válido (revisa el dígito verificador)"));
+    }
+
+    @Test
+    @DisplayName("Registro: una contraseña de más de 10 caracteres ahora es válida")
+    void registroContrasenaLarga() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoRegistro("10000004-0", "larga@gmail.com", "una-clave-bastante-larga-123")))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"correo\":\"larga@gmail.com\",\"contrasena\":\"una-clave-bastante-larga-123\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Registro: una contraseña de más de 72 caracteres responde 400")
+    void registroContrasenaDemasiadoLarga() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoRegistro("10000013-K", "enorme@gmail.com", "x".repeat(73))))
+                .andExpect(status().isBadRequest());
+    }
+    @Test
+    @DisplayName("Validación: los mensajes de error salen en español con el nombre del campo")
+    void mensajeDeValidacionEnEspanol() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"run\":\"10000004-0\",\"nombre\":\"\",\"apellidos\":\"P\","
+                                + "\"correo\":\"vacio@gmail.com\",\"contrasena\":\"1234\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Nombre: no puede estar vacío"));
+    }
+
+    @Test
+    @DisplayName("Un id que no es número responde 400 con mensaje en español")
+    void idConTipoInvalido() throws Exception {
+        mockMvc.perform(get("/api/v1/productos/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El valor del parámetro 'id' no es válido"));
+    }
+    @Test
+    @DisplayName("Sin token: 401 con mensaje en español")
+    void sinTokenMensajeEnEspanol() throws Exception {
+        mockMvc.perform(get("/api/v1/usuarios"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Debes iniciar sesión para acceder a este recurso"));
+    }
+
+    @Test
+    @DisplayName("Rol sin permiso: 403 con mensaje en español")
+    void rolSinPermisoMensajeEnEspanol() throws Exception {
+        String token = tokenCliente("10000013-K", "prohibido@gmail.com");
+
+        mockMvc.perform(get("/api/v1/usuarios")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").value("No tienes permisos para realizar esta acción"));
+    }
 }

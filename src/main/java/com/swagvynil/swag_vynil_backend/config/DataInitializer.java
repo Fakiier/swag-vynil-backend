@@ -20,8 +20,8 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        crearSiNoExiste("221231239", "Javier", "Romero", "admin@duoc.cl", "admin123", Rol.ADMINISTRADOR);
-        crearSiNoExiste("211231239", "Vendedor", "Prueba", "vendedor@duoc.cl", "vend1234", Rol.VENDEDOR);
+        crearSiNoExiste("221231236", "Javier", "Romero", "admin@duoc.cl", "admin123", Rol.ADMINISTRADOR);
+        crearSiNoExiste("211231238", "Vendedor", "Prueba", "vendedor@duoc.cl", "vend1234", Rol.VENDEDOR);
     }
 
     private void crearSiNoExiste(String run, String nombre, String apellidos,
