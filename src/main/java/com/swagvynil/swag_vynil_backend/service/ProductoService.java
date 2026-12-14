@@ -39,6 +39,9 @@ public class ProductoService {
     }
 
     public ProductoResponse crear(ProductoRequest r) {
+        if (repo.existsByNombreIgnoreCase(r.nombre().trim())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un producto con ese nombre");
+        }
         Producto p = new Producto();
         copiar(p, r);
         return ProductoResponse.de(repo.save(p));
@@ -46,6 +49,9 @@ public class ProductoService {
 
     public ProductoResponse actualizar(Long id, ProductoRequest r) {
         Producto p = buscar(id);
+        if (repo.existsByNombreIgnoreCaseAndIdNot(r.nombre().trim(), id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un producto con ese nombre");
+        }
         copiar(p, r);
         return ProductoResponse.de(repo.save(p));
     }
