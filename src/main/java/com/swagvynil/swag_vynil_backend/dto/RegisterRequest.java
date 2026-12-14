@@ -12,7 +12,7 @@ public record RegisterRequest(
         @NotBlank String nombre,
         @NotBlank String apellidos,
         @NotBlank @Email String correo,
-        @NotBlank @Size(min = 4, max = 10) String contrasena,
+        @NotBlank @Size(min = 4, max = 72) String contrasena,
         String region,
         String comuna,
         String direccion,

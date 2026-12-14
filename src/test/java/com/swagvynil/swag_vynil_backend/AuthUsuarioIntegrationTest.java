@@ -108,7 +108,7 @@ class AuthUsuarioIntegrationTest {
     }
 
     @Test
-    @DisplayName("Registro: una contraseña fuera de 4 a 10 caracteres responde 400")
+    @DisplayName("Registro: una contraseña demasiado corta responde 400")
     void registroContrasenaInvalida() throws Exception {
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -351,5 +351,28 @@ class AuthUsuarioIntegrationTest {
                         .content(cuerpoRegistro("12345678-9", "runmalo@gmail.com", "1234")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("run: El RUN no es válido"));
+    }
+
+    @Test
+    @DisplayName("Registro: una contraseña de más de 10 caracteres ahora es válida")
+    void registroContrasenaLarga() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoRegistro("10000004-0", "larga@gmail.com", "una-clave-bastante-larga-123")))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"correo\":\"larga@gmail.com\",\"contrasena\":\"una-clave-bastante-larga-123\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Registro: una contraseña de más de 72 caracteres responde 400")
+    void registroContrasenaDemasiadoLarga() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoRegistro("10000013-K", "enorme@gmail.com", "x".repeat(73))))
+                .andExpect(status().isBadRequest());
     }
 }

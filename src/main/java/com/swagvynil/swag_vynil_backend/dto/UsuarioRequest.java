@@ -14,7 +14,7 @@ public record UsuarioRequest(
         @NotBlank String nombre,
         @NotBlank String apellidos,
         @NotBlank @Email String correo,
-        @Size(min = 4, max = 10) String contrasena,
+        @Size(min = 4, max = 72) String contrasena,
         @NotNull Rol rol,
         String region,
         String comuna,
