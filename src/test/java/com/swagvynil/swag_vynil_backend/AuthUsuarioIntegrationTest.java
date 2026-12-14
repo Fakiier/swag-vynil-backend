@@ -343,4 +343,13 @@ class AuthUsuarioIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    @DisplayName("Registro: un RUN con dígito verificador incorrecto responde 400")
+    void registroConRunInvalido() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuerpoRegistro("12345678-9", "runmalo@gmail.com", "1234")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("run: El RUN no es válido"));
+    }
 }
