@@ -5,6 +5,7 @@ import com.swagvynil.swag_vynil_backend.model.Producto;
 import com.swagvynil.swag_vynil_backend.model.Rol;
 import com.swagvynil.swag_vynil_backend.repository.CategoriaRepository;
 import com.swagvynil.swag_vynil_backend.repository.ProductoRepository;
+import com.swagvynil.swag_vynil_backend.repository.UsuarioRepository;
 import com.swagvynil.swag_vynil_backend.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +39,9 @@ class CategoriaReglasTest {
     @Autowired
     ProductoRepository productoRepo;
 
+    @Autowired
+    UsuarioRepository usuarioRepo;
+
     private Categoria crearCategoria(String nombre) {
         Categoria c = new Categoria();
         c.setNombre(nombre);
@@ -50,7 +54,7 @@ class CategoriaReglasTest {
 
         // se escribe distinto en mayúsculas: igual cuenta como repetido
         mockMvc.perform(post("/api/v1/categorias")
-                        .header("Authorization", TestTokens.de(jwtService, Rol.ADMINISTRADOR))
+                        .header("Authorization", TestTokens.de(jwtService, usuarioRepo, Rol.ADMINISTRADOR))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"TEST-REPETIDA\"}"))
                 .andExpect(status().isConflict());
@@ -61,7 +65,7 @@ class CategoriaReglasTest {
         Categoria c = crearCategoria("Test-Actualizar");
 
         mockMvc.perform(put("/api/v1/categorias/" + c.getId())
-                        .header("Authorization", TestTokens.de(jwtService, Rol.ADMINISTRADOR))
+                        .header("Authorization", TestTokens.de(jwtService, usuarioRepo, Rol.ADMINISTRADOR))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"Test-Actualizar\",\"descripcion\":\"Nueva descripción\"}"))
                 .andExpect(status().isOk())
@@ -78,7 +82,7 @@ class CategoriaReglasTest {
         productoRepo.save(p);
 
         mockMvc.perform(delete("/api/v1/categorias/" + c.getId())
-                        .header("Authorization", TestTokens.de(jwtService, Rol.ADMINISTRADOR)))
+                        .header("Authorization", TestTokens.de(jwtService, usuarioRepo, Rol.ADMINISTRADOR)))
                 .andExpect(status().isConflict());
     }
 
@@ -87,7 +91,7 @@ class CategoriaReglasTest {
         Categoria c = crearCategoria("Test-Vacia");
 
         mockMvc.perform(delete("/api/v1/categorias/" + c.getId())
-                        .header("Authorization", TestTokens.de(jwtService, Rol.ADMINISTRADOR)))
+                        .header("Authorization", TestTokens.de(jwtService, usuarioRepo, Rol.ADMINISTRADOR)))
                 .andExpect(status().isNoContent());
     }
 }
